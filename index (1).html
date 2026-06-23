@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Tracker</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; padding: 20px; }
+        .container { max-width: 600px; margin: 50px auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #218838; }
+        #result { margin-top: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 4px; background: #e9ecef; display: none; }
+        .status-tracker { display: flex; justify-content: space-between; margin-top: 20px; position: relative; }
+        .step { width: 25%; text-align: center; position: relative; }
+        .step::before { content: ''; width: 30px; height: 30px; background: #ccc; border-radius: 50%; display: block; margin: 0 auto 10px; }
+        .step.active::before { background: #28a745; }
+        .step.active { color: #28a745; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Track Your Order</h2>
+    <div class="form-group">
+        <label for="orderId">Enter Order ID</label>
+        <input type="text" id="orderId" placeholder="e.g., ORD-12345">
+    </div>
+    <button onclick="trackOrder()">Track</button>
+
+    <div id="result">
+        <p><strong>Status:</strong> <span id="orderStatus">N/A</span></p>
+        <p><strong>Estimated Delivery:</strong> <span id="orderEta">N/A</span></p>
+        
+        <div class="status-tracker">
+            <div class="step" id="Placed">Ordered</div>
+            <div class="step" id="Shipped">Shipped</div>
+            <div class="step" id="Out for Delivery">Out for Delivery</div>
+            <div class="step" id="Delivered">Delivered</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function trackOrder() {
+        const orderId = document.getElementById('orderId').value;
+        if(!orderId) return alert('Enter an Order ID');
+
+        try {
+            const response = await fetch(`/api/orders/${orderId}`);
+            const data = await response.json();
+
+            if (data.error) {
+                alert(data.error);
+                document.getElementById('result').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('orderStatus').innerText = data.status;
+            document.getElementById('orderEta').innerText = data.eta;
+
+            // Update step visualizer
+            const steps = ["Placed", "Shipped", "Out for Delivery", "Delivered"];
+            steps.forEach(step => {
+                const element = document.getElementById(step);
+                if (steps.indexOf(step) <= steps.indexOf(data.status)) {
+                    element.classList.add('active');
+                } else {
+                    element.classList.remove('active');
+                }
+            });
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+</script>
+
+</body>
+</html>
